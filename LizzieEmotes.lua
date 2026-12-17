@@ -551,8 +551,9 @@ function Emoticons_EnableAnimatedEmotes(state)
 end
 
 function TwitchEmotes_Update(self, elapsed)
-	local nChatFrames = #CHAT_FRAMES;
-	if nChatFrames ~= TwitchEmotes_N_CHATFRAMES then
+	local nChatFrames = not issecretvalue(CHAT_FRAMES) and CHAT_FRAMES
+		and (not canaccesstable or canaccesstable(CHAT_FRAMES)) and #CHAT_FRAMES
+	if nChatFrames and nChatFrames ~= TwitchEmotes_N_CHATFRAMES then
 		TwitchEmotes_N_CHATFRAMES = nChatFrames
 		TwitchEmotes_SetupChatFrames();
 	end

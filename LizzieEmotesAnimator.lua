@@ -4,15 +4,22 @@ local issecretvalue = issecretvalue or function()
 	return false
 end
 
+local function CanReadTable(t)
+	return not issecretvalue(t) and t and (not canaccesstable or canaccesstable(t))
+end
+
 local function UpdateChatAnimations(frame)
 	if not frame or not frame:IsShown() then return end
-	if frame.visibleLines then
-		for _, line in ipairs(frame.visibleLines) do
-			if line.messageInfo ~= TwitchEmotes_HoverMessageInfo then
+	local lines = frame.visibleLines
+	-- Battlegrounds can restrict the entire list before we can check individual messages.
+	if CanReadTable(lines) then
+		for _, line in ipairs(lines) do
+			if CanReadTable(line) and not issecretvalue(line.messageInfo)
+				and line.messageInfo ~= TwitchEmotes_HoverMessageInfo then
 				TwitchEmotesAnimator_UpdateEmoteInFontString(line, 28, 28)
 			end
 		end
-	else
+	elseif not issecretvalue(lines) and not lines then
 		-- EllesmereUI uses a bare ScrollingMessageFrame instead of Blizzard's
 		-- chat mixin. Its displayed FontStrings are regions, without visibleLines.
 		for _, region in ipairs({frame:GetRegions()}) do
@@ -28,15 +35,20 @@ function TwitchEmotesAnimator_OnUpdate(self, elapsed)
 	if (TWITCHEMOTES_TimeSinceLastUpdate >= 0.033) then
 		if Emoticons_AnimateGuildMOTD then Emoticons_AnimateGuildMOTD() end
 		-- Update animated emotes in chat windows
-		for _, frameName in pairs(CHAT_FRAMES) do
-			UpdateChatAnimations(_G[frameName])
+		if CanReadTable(CHAT_FRAMES) then
+			for _, frameName in pairs(CHAT_FRAMES) do
+				UpdateChatAnimations(_G[frameName])
+			end
 		end
 
 		-- Resolve on each tick so addon load order and newly opened windows work.
 		local modules = EllesmereUI and EllesmereUI._ModuleNS
 		local chat = modules and modules.EllesmereUIChat
-		for _, window in pairs(chat and chat._chatWins or {}) do
-			UpdateChatAnimations(window.smf)
+		local windows = chat and chat._chatWins
+		if CanReadTable(windows) then
+			for _, window in pairs(windows) do
+				UpdateChatAnimations(window.smf)
+			end
 		end
 
 		-- Update animated emotes in suggestion list
